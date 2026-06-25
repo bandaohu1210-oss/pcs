@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一屏统览 - 风险隐患</title>
+  <style>
+    :root {
+      --bg-start: #0a1f3d;
+      --bg-end: #1a3a5c;
+      --panel: rgba(8, 24, 48, 0.72);
+      --panel-strong: rgba(11, 35, 67, 0.9);
+      --card: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.7);
+      --blue: #1890ff;
+      --gold: #faad14;
+      --red: #ff4d4f;
+      --orange: #fa8c16;
+      --yellow: #fadb14;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 14%, rgba(24, 144, 255, 0.28), transparent 28%),
+        radial-gradient(circle at 82% 12%, rgba(250, 173, 20, 0.14), transparent 24%),
+        linear-gradient(135deg, var(--bg-start), var(--bg-end));
+      overflow-x: hidden;
+    }
+
+    .page {
+      min-height: 100vh;
+      padding: 22px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 18px;
+    }
+
+    .topbar {
+      position: relative;
+      padding: 18px 28px;
+      border: 1px solid rgba(80, 166, 255, 0.28);
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(13, 41, 78, 0.95), rgba(15, 49, 89, 0.62));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar::before,
+    .topbar::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 30%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(24, 144, 255, 0.8), transparent);
+    }
+
+    .topbar::before {
+      left: 0;
+    }
+
+    .topbar::after {
+      right: 0;
+    }
+
+    .title {
+      position: relative;
+      margin: 0;
+      text-align: center;
+      font-size: clamp(26px, 2.4vw, 42px);
+      letter-spacing: 0.24em;
+      text-shadow: 0 0 22px rgba(24, 144, 255, 0.78);
+    }
+
+    .subtitle {
+      position: relative;
+      margin-top: 8px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      color: var(--muted);
+      font-size: 14px;
+      letter-spacing: 0.1em;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px minmax(360px, 1fr) minmax(420px, 620px);
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .sidebar,
+    .map-panel,
+    .data-panel {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .sidebar {
+      padding: 18px 14px;
+    }
+
+    .section-label {
+      margin: 0 0 16px;
+      color: rgba(255, 255, 255, 0.54);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+    }
+
+    .nav-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .nav-item {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 16px 14px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-item:hover {
+      color: var(--text);
+      border-color: rgba(24, 144, 255, 0.7);
+      transform: translateX(4px);
+    }
+
+    .nav-item.active {
+      color: var(--text);
+      border-color: var(--blue);
+      background: linear-gradient(90deg, rgba(24, 144, 255, 0.32), rgba(24, 144, 255, 0.08));
+      box-shadow: inset 4px 0 0 var(--blue), 0 0 18px rgba(24, 144, 255, 0.22);
+    }
+
+    .map-panel {
+      position: relative;
+      min-height: 620px;
+      padding: 22px;
+      overflow: hidden;
+    }
+
+    .map-panel::before {
+      content: "";
+      position: absolute;
+      inset: 64px 40px 30px;
+      border: 1px solid rgba(24, 144, 255, 0.16);
+      border-radius: 38% 48% 42% 54%;
+      background:
+        linear-gradient(rgba(24, 144, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24, 144, 255, 0.08) 1px, transparent 1px);
+      background-size: 38px 38px;
+      filter: drop-shadow(0 0 28px rgba(24, 144, 255, 0.16));
+    }
+
+    .panel-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+    }
+
+    .refresh-btn {
+      border: 1px solid rgba(24, 144, 255, 0.5);
+      border-radius: 999px;
+      padding: 8px 14px;
+      color: var(--text);
+      background: rgba(24, 144, 255, 0.16);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--blue);
+      background: rgba(24, 144, 255, 0.28);
+    }
+
+    .map-stats {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .stat-value {
+      display: block;
+      margin-bottom: 6px;
+      color: #6ec6ff;
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .stat-name {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hotspot {
+      position: absolute;
+      z-index: 1;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .hotspot.active {
+      background: var(--gold);
+      box-shadow: 0 0 0 8px rgba(250, 173, 20, 0.18), 0 0 26px rgba(250, 173, 20, 0.9);
+      animation: pulse 1.2s infinite;
+    }
+
+    .hotspot::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 16px;
+      top: -7px;
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.35);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .map-tip {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 22px;
+      z-index: 1;
+      padding: 14px 16px;
+      border: 1px solid rgba(24, 144, 255, 0.2);
+      border-radius: 14px;
+      color: var(--muted);
+      background: rgba(3, 14, 31, 0.64);
+    }
+
+    .data-panel {
+      min-height: 0;
+      padding: 18px;
+      overflow: auto;
+    }
+
+    .category {
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+
+    .category-header {
+      width: 100%;
+      border: 0;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 16px currentColor;
+    }
+
+    .category-title {
+      flex: 1;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .category-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .select-all {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .select-all input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .collapse-mark {
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+
+    .category.collapsed .collapse-mark {
+      transform: rotate(-90deg);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 0 16px 16px;
+    }
+
+    .category.collapsed .cards {
+      display: none;
+    }
+
+    .feature-card {
+      position: relative;
+      min-height: 76px;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 14px 12px 14px 14px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      background: var(--card);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--blue);
+      transform: translateY(-2px) scale(1.015);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .feature-card.selected {
+      border-color: var(--gold);
+      background: rgba(250, 173, 20, 0.1);
+      box-shadow: 0 0 22px rgba(250, 173, 20, 0.12);
+    }
+
+    .feature-card.selected::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      bottom: 12px;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: var(--blue);
+      box-shadow: 0 0 14px rgba(24, 144, 255, 0.8);
+    }
+
+    .feature-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 20px;
+    }
+
+    .feature-name {
+      min-width: 0;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .count {
+      min-width: 34px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      text-align: center;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.15);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      z-index: 5;
+      padding: 10px 18px;
+      border: 1px solid rgba(24, 144, 255, 0.4);
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(7, 23, 45, 0.92);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+      opacity: 0;
+      transform: translate(-50%, 16px);
+      pointer-events: none;
+      transition: all 0.24s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 1280px) {
+      .layout {
+        grid-template-columns: 190px 1fr;
+      }
+
+      .data-panel {
+        grid-column: 1 / -1;
+      }
+
+      .map-panel {
+        min-height: 440px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 12px;
+      }
+
+      .layout,
+      .cards,
+      .map-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        padding: 12px;
+      }
+
+      .nav-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .nav-item {
+        padding: 12px 8px;
+        text-align: center;
+      }
+
+      .category-header {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <h1 class="title">一屏统览</h1>
+      <div class="subtitle">
+        <span>公安指挥大屏</span>
+        <span>风险隐患视图</span>
+        <span id="clock">--:--:--</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar" aria-label="左侧导航">
+        <p class="section-label">导航菜单</p>
+        <nav class="nav-list">
+          <button class="nav-item" type="button">治安态势</button>
+          <button class="nav-item active" type="button">风险隐患</button>
+          <button class="nav-item" type="button">可用资源</button>
+        </nav>
+      </aside>
+
+      <section class="map-panel" aria-label="地图联动面板">
+        <div class="panel-head">
+          <h2 class="panel-title">辖区风险热力地图</h2>
+          <button class="refresh-btn" id="refreshBtn" type="button">手动刷新</button>
+        </div>
+        <div class="map-stats">
+          <div class="stat-card">
+            <span class="stat-value" id="selectedCount">0</span>
+            <span class="stat-name">已选风险项</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="selectedTotal">0</span>
+            <span class="stat-name">关联人数</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="updatedAt">--:--</span>
+            <span class="stat-name">最近刷新</span>
+          </div>
+        </div>
+
+        <span class="hotspot" style="left: 36%; top: 42%;" data-label="北区派出所"></span>
+        <span class="hotspot" style="left: 56%; top: 34%;" data-label="站前街道"></span>
+        <span class="hotspot" style="left: 68%; top: 55%;" data-label="中心商圈"></span>
+        <span class="hotspot" style="left: 45%; top: 66%;" data-label="南湖社区"></span>
+        <span class="hotspot" style="left: 27%; top: 58%;" data-label="西城片区"></span>
+        <span class="hotspot" style="left: 77%; top: 72%;" data-label="东港新区"></span>
+
+        <div class="map-tip" id="mapTip">请选择右侧风险卡片，地图点位将高亮闪烁。</div>
+      </section>
+
+      <section class="data-panel" aria-label="右侧数据面板">
+        <div class="panel-head">
+          <h2 class="panel-title">风险隐患分类</h2>
+          <span class="category-meta">点击标题折叠 / 点击卡片选中</span>
+        </div>
+        <div id="categoryList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const overviewData = {
+      "不放心人员": {
+        color: "var(--red)",
+        items: {
+          "不放心人员组": { icon: "👥", count: 0 }
+        }
+      },
+      "列管类人员": {
+        color: "var(--red)",
+        items: {
+          "个人极端高危人员": { icon: "⚠️", count: 8 },
+          "违法犯罪嫌疑人": { icon: "⚡", count: 23 },
+          "在逃人员": { icon: "🔒", count: 5 },
+          "高风险吸毒人员": { icon: "💊", count: 34 },
+          "刑事犯罪前科人员": { icon: "🔪", count: 156 },
+          "严重精神障碍患者-病情不稳定": { icon: "😵", count: 18 },
+          "涉恐人员": { icon: "🏴", count: 0, emptyText: "-" },
+          "政保重点人员": { icon: "🏛️", count: 0, emptyText: "-" },
+          "集体上访人员": { icon: "👥", count: 0, emptyText: "-" },
+          "退役人员涉访群体": { icon: "🎖️", count: 0, emptyText: "-" },
+          "非正常访人员": { icon: "🚨", count: 0, emptyText: "-" },
+          "退役涉访人员": { icon: "🎖️", count: 0, emptyText: "-" },
+          "涉警信访人员": { icon: "👮", count: 0, emptyText: "-" },
+          "重点上访人员": { icon: "📋", count: 0, emptyText: "-" }
+        }
+      },
+      "关注对象": {
+        color: "var(--orange)",
+        items: {
+          "群体系统人员": { icon: "👥", count: 0, emptyText: "-" },
+          "中风险吸毒人员": { icon: "💉", count: 67 },
+          "精神障碍患者-病情稳定": { icon: "😊", count: 32 },
+          "其他关注对象": { icon: "📌", count: 0, emptyText: "-" },
+          "一般利益诉求人员": { icon: "📢", count: 0, emptyText: "-" },
+          "关注人群": { icon: "👁️", count: 0, emptyText: "-" },
+          "取保候审": { icon: "🔄", count: 23 },
+          "剥夺政治权利": { icon: "⚖️", count: 89 },
+          "社区矫正": { icon: "🏠", count: 45 },
+          "监视居住对象": { icon: "📄", count: 15 }
+        }
+      },
+      "其他": {
+        color: "var(--yellow)",
+        items: {
+          "其他涉警信访人员": { icon: "📋", count: 0, emptyText: "-" }
+        }
+      }
+    };
+
+    const selectedKeys = new Set();
+    const categoryList = document.querySelector("#categoryList");
+    const selectedCount = document.querySelector("#selectedCount");
+    const selectedTotal = document.querySelector("#selectedTotal");
+    const updatedAt = document.querySelector("#updatedAt");
+    const mapTip = document.querySelector("#mapTip");
+    const toast = document.querySelector("#toast");
+    const hotspots = Array.from(document.querySelectorAll(".hotspot"));
+
+    function getKey(category, name) {
+      return `${category}::${name}`;
+    }
+
+    function formatCount(item) {
+      return item.count === 0 && item.emptyText ? item.emptyText : item.count;
+    }
+
+    function renderCategories() {
+      categoryList.innerHTML = Object.entries(overviewData).map(([category, group]) => {
+        const items = Object.entries(group.items);
+        const cards = items.map(([name, item]) => {
+          const key = getKey(category, name);
+          return `
+            <button class="feature-card" type="button" data-key="${key}" data-category="${category}" data-count="${item.count}">
+              <span class="feature-icon" aria-hidden="true">${item.icon}</span>
+              <span class="feature-name">${name}</span>
+              <span class="count">${formatCount(item)}</span>
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <article class="category" data-category="${category}" style="color: ${group.color}">
+            <button class="category-header" type="button" aria-expanded="true">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="category-title">${category}</span>
+              <span class="category-meta">${items.length} 项</span>
+              <label class="select-all">
+                <input type="checkbox" data-category="${category}" />
+                全选
+              </label>
+              <span class="collapse-mark">▼</span>
+            </button>
+            <div class="cards">${cards}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function refreshState() {
+      document.querySelectorAll(".feature-card").forEach((card) => {
+        card.classList.toggle("selected", selectedKeys.has(card.dataset.key));
+      });
+
+      document.querySelectorAll(".category").forEach((categoryEl) => {
+        const category = categoryEl.dataset.category;
+        const cards = Array.from(categoryEl.querySelectorAll(".feature-card"));
+        const checkedCount = cards.filter((card) => selectedKeys.has(card.dataset.key)).length;
+        const checkbox = categoryEl.querySelector("input[type='checkbox']");
+        checkbox.checked = checkedCount === cards.length && cards.length > 0;
+        checkbox.indeterminate = checkedCount > 0 && checkedCount < cards.length;
+        categoryEl.querySelector(".category-meta").textContent = `${checkedCount}/${cards.length} 已选`;
+      });
+
+      const selectedCards = Array.from(document.querySelectorAll(".feature-card.selected"));
+      const total = selectedCards.reduce((sum, card) => sum + Number(card.dataset.count), 0);
+      selectedCount.textContent = selectedCards.length;
+      selectedTotal.textContent = total;
+
+      hotspots.forEach((spot, index) => {
+        spot.classList.toggle("active", selectedCards.length > 0 && index < Math.min(selectedCards.length, hotspots.length));
+      });
+
+      const names = selectedCards.slice(0, 3).map((card) => card.querySelector(".feature-name").textContent);
+      mapTip.textContent = selectedCards.length
+        ? `已联动高亮 ${Math.min(selectedCards.length, hotspots.length)} 个地图点位：${names.join("、")}${selectedCards.length > 3 ? " 等" : ""}`
+        : "请选择右侧风险卡片，地图点位将高亮闪烁。";
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1600);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const time = now.toLocaleTimeString("zh-CN", { hour12: false });
+      document.querySelector("#clock").textContent = time;
+    }
+
+    function updateRefreshTime() {
+      updatedAt.textContent = new Date().toLocaleTimeString("zh-CN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+    }
+
+    renderCategories();
+    refreshState();
+    updateClock();
+    updateRefreshTime();
+    setInterval(updateClock, 1000);
+    setInterval(() => {
+      updateRefreshTime();
+      showToast("数据已自动刷新");
+    }, 30000);
+
+    document.querySelectorAll(".nav-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
+        item.classList.add("active");
+        showToast(`已切换至${item.textContent}`);
+      });
+    });
+
+    categoryList.addEventListener("click", (event) => {
+      const checkbox = event.target.closest(".select-all input");
+      if (checkbox) {
+        const categoryEl = checkbox.closest(".category");
+        const cards = Array.from(categoryEl.querySelectorAll(".feature-card"));
+        cards.forEach((card) => {
+          if (checkbox.checked) {
+            selectedKeys.add(card.dataset.key);
+          } else {
+            selectedKeys.delete(card.dataset.key);
+          }
+        });
+        refreshState();
+        showToast(`${categoryEl.dataset.category}${checkbox.checked ? "已全选" : "已取消全选"}`);
+        event.stopPropagation();
+        return;
+      }
+
+      if (event.target.closest(".select-all")) {
+        event.stopPropagation();
+        return;
+      }
+
+      const card = event.target.closest(".feature-card");
+      if (card) {
+        if (selectedKeys.has(card.dataset.key)) {
+          selectedKeys.delete(card.dataset.key);
+        } else {
+          selectedKeys.add(card.dataset.key);
+        }
+        refreshState();
+        return;
+      }
+
+      const header = event.target.closest(".category-header");
+      if (header) {
+        const categoryEl = header.closest(".category");
+        const collapsed = categoryEl.classList.toggle("collapsed");
+        header.setAttribute("aria-expanded", String(!collapsed));
+      }
+    });
+
+    document.querySelector("#refreshBtn").addEventListener("click", () => {
+      updateRefreshTime();
+      showToast("数据已手动刷新");
+    });
+  </script>
+</body>
+</html>
